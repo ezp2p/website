@@ -16,6 +16,12 @@ questions" and "Not decided" sections of the design documents. The live list is
 
 - [Hold what goes out for an away friend who has no Levee](https://github.com/ezp2p/levee/issues/15) (ezp2p/levee#15)
 
+## Protocol
+
+- [Review Noise for device-to-device links](https://github.com/ezp2p/protocol/issues/12) (ezp2p/protocol#12)
+- [Version mismatch between Puddles](https://github.com/ezp2p/protocol/issues/10) (ezp2p/protocol#10)
+- [Version mismatch between a Puddle and a Pond](https://github.com/ezp2p/protocol/issues/11) (ezp2p/protocol#11)
+
 ## Pond
 
 - [Messages signed by their authors](https://github.com/ezp2p/pond/issues/37) (ezp2p/pond#37)
@@ -33,11 +39,14 @@ questions" and "Not decided" sections of the design documents. The live list is
 - [Detect forked key chains after an old phrase leaks](https://github.com/ezp2p/puddle/issues/83) (ezp2p/puddle#83)
 - [A public profile shown before sending a friend request](https://github.com/ezp2p/puddle/issues/84) (ezp2p/puddle#84)
 - [Several identities in one Puddle](https://github.com/ezp2p/puddle/issues/91) (ezp2p/puddle#91)
+- [Phone history cache window](https://github.com/ezp2p/puddle/issues/133) (ezp2p/puddle#133)
+- [Search when only the Nimbus is available](https://github.com/ezp2p/puddle/issues/134) (ezp2p/puddle#134)
 - [A name for the phone client](https://github.com/ezp2p/puddle/issues/92) (ezp2p/puddle#92)
 - [Show each Pond the same key, or one derived for it?](https://github.com/ezp2p/puddle/issues/93) (ezp2p/puddle#93)
 - [Check history signed by retired keys](https://github.com/ezp2p/puddle/issues/94) (ezp2p/puddle#94)
 - [An outside review of the key chain and pre-rotation](https://github.com/ezp2p/puddle/issues/95) (ezp2p/puddle#95)
 - [Update itself](https://github.com/ezp2p/puddle/issues/98) (ezp2p/puddle#98)
+- [Pools: version mismatch inside a Pool](https://github.com/ezp2p/puddle/issues/130) (ezp2p/puddle#130)
 - [Notifications while the app is closed](https://github.com/ezp2p/puddle/issues/111) (ezp2p/puddle#111)
 - [Sign Pond messages, and check authors' signatures](https://github.com/ezp2p/puddle/issues/119) (ezp2p/puddle#119)
 
