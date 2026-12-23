@@ -103,3 +103,39 @@ The owner's answers, built 2026-11-21:
 | Where the format goes | Protocol part 10, [Letters](/wiki/protocol/letters/), for Levee and Drip to reuse. |
 
 **Why:** the letters are sealed end to end and signed by their authors, so the Pond can neither read nor forge them.
+
+## Replacing a Pond's key
+
+Decided 2026-12-04 ([ezp2p/pond#58](https://github.com/ezp2p/pond/issues/58)):
+
+| Question | Decision |
+|---|---|
+| What must approve a new key? | The old key and a **backup key** the operator keeps off the server. |
+| How does the id stay the same? | It is the hash of the **first key only**. Nobody joins again, and existing Ponds work like new ones. |
+
+**Why:** with the old key alone, whoever stole it could replace it with their own.
+
+**Limit, accepted:** a Puddle that has never heard of the backup key can be fooled by someone who has the old key and has taken over
+the address.
+
+## A Pond whose key doesn't match
+
+Decided 2026-12-04 ([ezp2p/pond#59](https://github.com/ezp2p/pond/issues/59)): the owner can trust another key, **after a check**.
+
+How it was built:
+
+- The check is a code from the operator, given some other way. It names the Pond's id and its sealing key. Only a Pond that has that
+  key is trusted.
+- It works only while the Pond is `not_proven`, and only for a Pond with the same id.
+- A Pond that lost its first key has another id. It is a different Pond, and needs an invite.
+
+## Unlocking a locked Pond
+
+Decided 2026-12-04 ([ezp2p/pond#60](https://github.com/ezp2p/pond/issues/60)): a locked Pond recognizes its operator **the way a
+locked Puddle recognizes a phone**.
+
+How it was built:
+
+- The server's admin allows each operator with `pondctl key allow`. Being an operator isn't enough.
+- The operator turns it on in their app. Their Puddle makes a key, gives it to the Pond and keeps it.
+- Members see that the Pond is locked, not that it couldn't prove itself.

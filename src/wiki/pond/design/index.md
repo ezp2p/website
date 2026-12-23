@@ -42,14 +42,29 @@ fixed release and builds it with MariaDB and Redis support, with one small fix o
 ## Who a Pond is
 
 A Pond has an Ed25519 key, made by `pondctl init`. Its **id** is made the way a Puddle's user id is: the base32 of the
-SHA-256 of the public key, so 52 characters. Puddles sign every request for that id, so a request meant for one Pond
+SHA-256 of its first public key, so 52 characters. Puddles sign every request for that id, so a request meant for one Pond
 can't be replayed to another.
 
-There is no recovery phrase and no key rolling. A Pond that loses `pond.key` is a new Pond.
+The key can be replaced, and the id stays (below). A Pond that loses `pond.key` can't be recovered.
 
 The key also signs the Pond's answers, and a key derived from it seals them (see "Receipts and sealing"), so it is the
 key, not the TLS certificate, that members trust.
-The certificate can change freely; `pond.key` must not.
+The certificate can change freely.
+
+### Replacing the key
+
+([ezp2p/pond#58](https://github.com/ezp2p/pond/issues/58); the steps are in [Replacing a Pond's key](/wiki/pond/key/).) The
+chain in `pond.keys` says how the key came to be what it is ([Ponds](/wiki/protocol/ponds/#replacing-the-key)). `pondctl key
+backup` begins it, and `pondctl key replace` adds to it, which needs the **backup key** as well as `pond.key`. A backup key is 52
+characters of base32, kept only by the operator. Each works once: replacing the key gives the next.
+
+- `pond.keys` is public. `pond.key` must hold the key the chain ends in, or `pondd` won't start.
+- The new key is written as `pond.key.next`, then the chain, then it takes `pond.key`'s place. If that stops halfway, either the
+  old key still stands or the next start finishes it.
+- A wrapped `pond.key` stays wrapped, only for what opened it just then.
+- `pondd` reads its key when it starts, so it is restarted. It then tells members in a `pond` event, if the chain is new.
+- The old key is not kept. A member's request sealed to it can't be opened, but its signature covers it as sent, so the Pond
+  knows who it is from. It answers `421 key_changed` with the chain. Anyone else gets the usual `404`.
 
 ### The key at rest
 
@@ -68,6 +83,26 @@ the seed sealed with ChaCha20-Poly1305 under the key that way gives (a secret: H
 `POND_UNLOCK_SECRET`, for a Pond that starts unattended; or, started in a terminal, the passphrase, typed. A secret is
 at least 16 bytes. Keep the secret (or the passphrase) somewhere other than the data folder's backups: with both, a copy
 is the Pond again.
+
+### A locked Pond
+
+With a wrapped key and nothing given to open it, `pondd` starts **locked** and waits
+([ezp2p/pond#60](https://github.com/ezp2p/pond/issues/60); the steps are in [Locking a Pond](/wiki/pond/locking/)). A secret or
+passphrase that is given and wrong is still an error. How it proves itself and is unlocked is
+[Unlocking from a device](/wiki/protocol/unlock/#a-pond).
+
+A wrapped `pond.key` also holds:
+
+- `unlock`: an Ed25519 key in the clear, the Pond's public key, and its certificate for the unlock key. A `pond.key` wrapped before
+  this gets one the next time `pondd` opens it.
+- `puddles`: the members allowed with `pondctl key allow`, each with the seed wrapped under a key only their Puddle keeps (kind
+  `puddle`), or `""` until their Puddle has given one.
+
+`GET /pond/v1/unlock` tells a member `no`, `allowed` or `set`. `POST /pond/v1/unlock {"key"}` gives the key; only for an operator who
+is allowed. Both are signed and sealed as everything is (feature `unlock`). When a Puddle's key opens it, the database must still say
+that member is an operator. Those who aren't are taken out at each start.
+
+Wrapping the key another way keeps `puddles`. Replacing the key keeps who is allowed, but each must set it up again.
 
 ## Invite links
 
@@ -766,11 +801,11 @@ part of a member's display name that only one member's has.
 ## `pond.yaml`
 
 ```yaml
-listen: 0.0.0.0           # where pondd listens
+listen: 0.0.0.0           # where pondd listens: one IP address, or a list
 ports:
   chat: 443               # TCP (HTTPS): everything but voice: joining, channels, messages, files, invites
   voice: 443              # UDP: voice and video in voice channels; the chat port's number unless set
-address: pond.example.org # what invite links say, host[:chat port]; the port is left off when it is 443
+address: pond.example.org # how people reach it, host[:chat port], one or a list; the first is what invite links say
 data_dir: /var/lib/pond   # pond.key, cert.pem, key.pem
 threads: 0                # threads answering requests; 0 is one per CPU
 events_wait_ms: 25000     # how long a request for events is held open (the tests shorten it)
@@ -784,6 +819,11 @@ database:
   name: pond
   connections: 16
 ```
+
+**Addresses** (feature `addresses`, [ezp2p/pond#56](https://github.com/ezp2p/pond/issues/56)). When pondd starts and the list in
+`address` isn't the one members were last told, it keeps the list with a larger `seq` (the time, or one more than the last)
+in the `settings` table and sends a `pond` event. `pond` in `/info` carries it too, so a Puddle that missed the event still
+learns. How operators use it: [Moving a Pond](/wiki/pond/moving/).
 
 Unknown settings are an error, so a typo is not silently ignored.
 

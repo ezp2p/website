@@ -22,6 +22,11 @@ a Puddle. Two members may write to each other privately through it, as letters i
 - **Events**: one request held open on `GET /pond/v1/events?after=<cursor>` (up to 25 seconds). Because the Puddle
   always makes the connection, this works from behind NAT and through a Levee.
 - **What a Pond can do** is in `/pond/v1/info`: `protocol` (a number) and `features` (`files`, ...).
+- **Addresses** (feature `addresses`): `pond` in `/info`, in the answer to a join and in `pond` events may carry
+  `"addresses": {"seq": <n>, "list": ["host[:port]", ...]}`, 1 to 8 of them, the one to use first at the front. A Puddle takes
+  a list only if its `seq` is larger than the last one's, and whole or not at all. It MUST NOT use an address until the Pond
+  has answered there with a good receipt. Nothing signs the list by itself: like everything a Pond says, it is believed for
+  the receipt on the answer that carried it.
 - **Pictures** (protocol 6, feature `pictures`): the Pond's icon and the pictures in members' profiles are images of up to
   1 MiB, named by the SHA-256 of their bytes as `{hash, mime, size}`, exactly as a profile names a picture between
   Puddles (part 03). A member sends one with `POST /pond/v1/pictures` (the bytes) before naming it in its profile; members
@@ -34,7 +39,7 @@ a Puddle. Two members may write to each other privately through it, as letters i
 ## Proving who answers, and sealing
 
 Protocol 5 of `/pond/v1`, the features `receipts` and `sealed`. The Pond's `pond` object in `/info` (and in a join's
-answer) gives its Ed25519 public key as `key` (hex), whose SHA-256 in base32 is the Pond's id, and its sealing key as
+answer) gives its Ed25519 public key as `key` (hex), whose SHA-256 in base32 is the Pond's id (or which its chain ends in: "Replacing the key"), and its sealing key as
 `seal_key` (hex), derived from the same seed (part 09). The join's `seal_key` must be the invite's `k`.
 
 - **Every request is sealed** to `seal_key` (part 09); one that isn't is `400 not_sealed` once it has authenticated.
@@ -46,6 +51,35 @@ answer) gives its Ed25519 public key as `key` (hex), whose SHA-256 in base32 is 
   trying.
 - **No certificate** is pinned, proven or compared. A Pond behind a reverse proxy, or renewing a Let's Encrypt
   certificate, needs nothing from its members or from them.
+
+## Replacing the key
+
+The feature `key_chain`. A Pond's id is the hash of its **first** key, and stays when the key is replaced. `pond` in `/info`, in
+the answer to a join and in `pond` events may then carry `keys`: the Pond's chain, as text. It is one record per line, each line
+ending in `\n`, at most 64 lines and 64 KiB.
+
+    {"record": {"type": "pond.inception", "pond": <id>, "seq": 0, "signing": ..., "sealing": ..., "backup": ...}, "sig": ...}
+    {"record": {"type": "pond.rotate", "pond": <id>, "seq": 1, "prev": ..., "signing": ..., "sealing": ..., "backup_key": ...,
+      "backup": ...}, "sig": ..., "sig_prev": ..., "sig_backup": ...}
+
+- `signing` and `sealing` are the keys from then on, in base64. The inception's `signing` hashes to the id.
+- `backup` is the hex SHA-256 of the public backup key (Ed25519) that must approve the next record. `backup_key` is that key,
+  shown when it is used.
+- `prev` is the hex SHA-256 of the record before. `seq` goes up by one.
+- All signatures are Ed25519 over the record's exact bytes: `sig` by the record's own `signing`, `sig_prev` by the key before, and
+  `sig_backup` by `backup_key`.
+
+**A Puddle MUST** check the whole chain, and take it only if the `key` and `seal_key` given with it are the ones it ends in.
+It keeps the chain, and afterwards takes only one that begins with exactly what it keeps. So a copied key can't replace itself, and
+no one can go back to an older key. Without a chain kept, it takes the first valid one for the Pond's id. Once it keeps one,
+it refuses a Pond that gives none.
+
+**Missed it?** A Puddle that was away seals its request to the old key. The Pond can't open it, and does nothing with it. It checks
+the signature, which covers the body as sent. To a member it answers `421 {"error": "key_changed", "keys": <the chain>}`, not
+sealed; to anyone else, `404`. The chain proves itself, so the Puddle needs no receipt. It takes the new keys and sends the
+request again, once. Nothing in this answer is secret.
+
+Making and checking chains is in libpuddle-proto (`pp_pond_chain_verify`), with the vectors in `pond_keys.json`.
 
 ## Editing and deleting messages
 

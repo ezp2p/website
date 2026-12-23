@@ -19,6 +19,22 @@ Puddle always opens the connection.
 A Pond is not a stream. It does not take part in the stream flow (asking, `access/result` callbacks, the outbox). The
 Puddle keeps a record of each Pond it has joined, and calls the Pond directly.
 
+## A Pond that couldn't prove itself
+
+([ezp2p/pond#59](https://github.com/ezp2p/pond/issues/59); for people: [When a Pond can't prove itself](/wiki/pond/warning/).) While a
+Pond is `not_proven`, the Puddle sends it only `GET /pond/v1/info`, which carries nothing of the owner's. A good receipt ends the
+doubt. Being out of reach doesn't. What the owner sends meanwhile is asked about first, then refused as `502 not_proven`. A
+restart forgets the doubt until the first answer.
+
+`POST /api/v1/ponds/{pond}/trust {code}` trusts other keys. The code is `<the Pond's id>-<its sealing key, base32>` (`pondctl key
+code`). The Puddle seals `/info` to that key. Only its holder can open that and answer, and the answer gives the signing key. The
+id must be the same, and the keys must be that Pond's (its first key, or a valid chain). They replace the ones held.
+
+A Pond that has restarted **locked** ([ezp2p/pond#60](https://github.com/ezp2p/pond/issues/60)) couldn't prove itself either, so the
+Puddle then asks `GET /unlock/v1`, unsigned. If that is [proven](/wiki/protocol/unlock/#a-pond), the status is `locked`, and the rest
+is as for `not_proven`. `POST /api/v1/ponds/{pond}/unlock/setup` makes a key, gives it to the Pond and keeps it in `pond.json`
+(`can_unlock`). `POST /api/v1/ponds/{pond}/unlock` uses it.
+
 ## Joining
 
 The owner pastes a `pond://host[:port]?invite=<token>` link and chooses a profile for the place `pond:<pond id>`.
@@ -27,8 +43,9 @@ The owner pastes a `pond://host[:port]?invite=<token>` link and chooses a profil
 
 On success the Pond answers with its id, name, channels and the member as it sees them. The Puddle records:
 
-- the Pond, its key (`pond.key`, from protocol 3: refused unless its SHA-256 is the Pond's id) and the certificate it
-  showed (first contact trusts whoever answers, as with a Puddle);
+- the Pond, its key (`pond.key`, from protocol 3: refused unless its SHA-256 is the Pond's id, or it is the key the
+  Pond's chain ends in), and that chain (`keys` in `pond.json`; [Replacing the key](/wiki/protocol/ponds/#replacing-the-key)).
+  The chain is only ever added to. The answer must also give the sealing key that the invite named;
 - the profile choice for `pond:<id>`.
 
 Then it starts following the Pond. An invite the Pond did not accept is `409 invite_refused`; the Pond does not say why.
@@ -58,6 +75,11 @@ Each joined Pond has a thread (`federation/ponds.cpp`) that loops:
 If the Pond can't be reached, the status is `unreachable` and the thread backs off from 2 seconds to 60. A `404` that
 is not about a channel means the Pond no longer knows us (we were removed). The status becomes `removed`, following
 stops, and what was kept stays readable until the owner leaves.
+
+**A Pond that moves** ([ezp2p/pond#56](https://github.com/ezp2p/pond/issues/56)). A Pond may say where it is reached, the address to
+use first at the front. While connected, the Puddle tries those it puts before the one in use: at once when the list changes,
+then every ten minutes. When the Pond can't be reached, or what answers can't prove it is the Pond, it tries all the others.
+It moves only where `/info` is answered with the Pond's receipt, so a wrong address, or someone else's, changes nothing.
 
 Who answers is proven as described in "Proving who answers" below; when it can't be, nothing is sent. Stopping the Puddle cuts
 any request that is waiting (`puddle_net_opts.on_socket` and `puddle_sock_cut`), so shutting down never waits on a
@@ -346,7 +368,7 @@ stream it already follows.
 
 `core/ponds.cpp`, in `<data_dir>/ponds/<pond id>/`:
 
-- `pond.json`: the Pond as it last told us (with its protocol and features), our cursor, its address and certificate.
+- `pond.json`: the Pond as it last told us (with its protocol and features), our cursor, the address in use, and the newest list of addresses it told us.
 - `members.jsonl`: one member per line, with the profile they chose for the Pond.
 - `<channel id>.jsonl`: the newest messages of a channel, at most 200, with what each says of its files, and when it was last
   edited; what it replies to, its reactions and its mentions (protocol 15). A deleted one is taken out.
