@@ -134,7 +134,7 @@ The link names one seeder, by address, signing key and sealing key (both base32)
 The joiner sends `{chain, event, sig}` with its `member.join` to `POST /pool/v1/<pool>/join`. **Any** seeder can admit
 them: the Auth Puddle need not be online.
 
-An event whose `type` a peer doesn't know, signed by a member it knows, is kept, passed on and named in `seen` like any
+An event whose `type` a peer doesn't know, from a member, is kept, passed on and named in `seen` like any
 other, and changes nothing there: it is from a newer build ([upgrades](/wiki/puddle/design/upgrades/)).
 
 ## Changing keys
@@ -179,6 +179,16 @@ A day's hash is the SHA-256 of its event ids, sorted, each followed by `\n`. A l
 - **Several at once.** A peer that doesn't seed shares the days it is missing among up to 3 seeders. A damaged or forged
   event fails its signature and is taken from someone else.
 - **Choosing.** Members go to pool nodes before members' Puddles, stay with one, and move when it stops answering.
+
+## What is kept
+
+A peer keeps only what an honest Puddle could have written:
+
+- An admin event, if what it follows includes what made its sender a member (`member.join`, or `pool.create`), and, for a
+  kind only an Auth Puddle may write, what made them one (`auth.add`, `founder.add`, `pool.create`). A `member.join` needs
+  its inviter to have been one. This depends only on the events themselves, so every peer agrees. A kind a peer doesn't
+  know needs membership only.
+- A message or `redact`, if its sender was a member at its time. Otherwise it is set aside and may be offered again.
 
 ## What is passed on
 
