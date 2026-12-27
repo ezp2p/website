@@ -137,6 +137,19 @@ them: the Auth Puddle need not be online.
 An event whose `type` a peer doesn't know, signed by a member it knows, is kept, passed on and named in `seen` like any
 other, and changes nothing there: it is from a newer build ([upgrades](/wiki/puddle/design/upgrades/)).
 
+## Changing keys
+
+A member who rolls their keys publishes, in the admin log:
+
+1. `member.sealed` (`chain`, `ids`: at most 300 per event, as many events as it takes): every message and `redact` of
+   theirs, in every channel, that an earlier key signed.
+2. `member.keys` (`chain`, `strict: 1`), signed with the newest key. It follows the lists through `seen`, so nobody holds it
+   without them.
+
+Once it is held, of what an earlier key of theirs signed: an admin event counts only if `member.keys` follows it, a message
+or `redact` only if listed, and an invite only for a join it follows. Times are not consulted. `member.keys` without
+`strict` (from before this) changes nothing about old keys.
+
 ## Routes
 
 Every request is signed and sealed, and every answer to an admitted caller carries a receipt (parts 02 and 09). Only
