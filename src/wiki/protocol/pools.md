@@ -134,6 +134,9 @@ The link names one seeder, by address, signing key and sealing key (both base32)
 The joiner sends `{chain, event, sig}` with its `member.join` to `POST /pool/v1/<pool>/join`. **Any** seeder can admit
 them: the Auth Puddle need not be online.
 
+An event whose `type` a peer doesn't know, signed by a member it knows, is kept, passed on and named in `seen` like any
+other, and changes nothing there: it is from a newer build ([upgrades](/wiki/puddle/design/upgrades/)).
+
 ## Routes
 
 Every request is signed and sealed, and every answer to an admitted caller carries a receipt (parts 02 and 09). Only
