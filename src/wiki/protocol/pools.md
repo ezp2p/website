@@ -221,8 +221,8 @@ The message lists them in the clear as `blobs: [{id, size}]`; name, type, size a
 
 - Nothing yet needs a founder's signature but `founder.add`, and founders don't sign a statement of the Pool's current
   state: a peer that is shown only part of the log can't tell that it is behind.
-- Profiles; voice; roles and permissions; partial history and a disk cap; rate limits; seeding from behind a Levee;
-  upgrades between versions.
+- Profiles; voice; roles and permissions; partial history and a disk cap; rate limits; a Levee that seeds by
+  itself (a Puddle behind a Levee can seed: see the Levee design); upgrades between versions.
 - No forward secrecy within a key: whoever gets a Pool key reads all it covers, and everything older.
 - A key changes only once an Auth Puddle is online after a removal. Until then messages use the old one, which the removed
   member holds (though no seeder will serve them).
