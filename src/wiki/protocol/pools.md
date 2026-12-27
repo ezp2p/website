@@ -162,6 +162,7 @@ seeders answer. Anyone who is not a member or a listed node gets `404`, the remo
 | `GET /pool/v1/{pool}/logs/{log}` | `{days: [{day, hash}]}`; `day` is `ts / 86400000` |
 | `POST /pool/v1/{pool}/events/pull` | `{log, day, have}` to `{events, more, want}`; `have` and `want` are the first 16 hex of ids |
 | `POST /pool/v1/{pool}/events/push` | `{events: [{event, sig}]}`, at most 100 |
+| `POST /pool/v1/{pool}/bad` | `{blob, n}` or `{event}`: what you sent didn't check out. A hint: the peer checks its own copy |
 | `GET /pool/v1/{pool}/files/{blob}` | a file's manifest |
 | `GET /pool/v1/{pool}/files/{blob}/{n}` | one sealed chunk, `application/octet-stream` |
 | `POST /pool/v1/{pool}/files/{blob}` | offer a file (the manifest), answered by `{want: [n]}` |
@@ -178,6 +179,9 @@ A day's hash is the SHA-256 of its event ids, sorted, each followed by `\n`. A l
   pulls the days that differ. What the other side lacks, it asks for in `want` and is pushed. A lost push needs no queue.
 - **Several at once.** A peer that doesn't seed shares the days it is missing among up to 3 seeders. A damaged or forged
   event fails its signature and is taken from someone else.
+- **Catching up.** Each peer takes the days it lacks in an order of its own, so those catching up together hold different
+  ones and can serve each other. A seeder with a channel it holds nothing of asks several seeders.
+- **Bad data.** A seeder checks a chunk against the manifest before serving it, and drops and refetches one that fails.
 - **Choosing.** Members go to pool nodes before members' Puddles, stay with one, and move when it stops answering.
 
 ## What is kept
