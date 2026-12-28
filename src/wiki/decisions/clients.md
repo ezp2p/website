@@ -38,3 +38,9 @@ own, so the app builds on Qt 6.2 to 6.8. Native menus are ezp2p/puddle#90.
 
 **Decided:** an optional `theme.yaml` beside `puddle.yaml`, with colours and sizes, restyled live while the app runs.
 Fonts, menus, dialogs and the message layout aren't themeable yet.
+
+### How does a person hand Puddle a link?
+
+**Decided:** pasted, or as a QR code, for every link: friends, linking your own Puddles, a Levee, a Nimbus, a Lagoon, and
+joining a Pond or Pool, key included. Puddle reads a code with the camera or from a picture in photos or files.
+*(2026-12-28, ezp2p/puddle#224)* Not built yet, apart from showing the pairing link as a code.
