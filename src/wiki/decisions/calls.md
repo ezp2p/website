@@ -92,3 +92,15 @@ through `ezp2p/protocol`. The design is in
 **Decided:** country and state or region (ISO 3166-2). No cities. *(2026-12-28, ezp2p/lagoon#12)*
 
 **Why:** it is enough to choose a nearby server. ISO 3166 has no city codes.
+
+### Which server does a voice channel use?
+
+**Decided:** any available by default, or a country, a state, or one server. A conversation can't span servers yet.
+*(2026-12-29, ezp2p/lagoon#12)*
+
+**Why:** servers can be pooled, and members can still pick one near them.
+
+### Is Pool voice encrypted when a Lagoon carries it?
+
+**Decided:** yes, from the first version. A Lagoon is blind. *(2026-12-29, ezp2p/lagoon#12)*
+

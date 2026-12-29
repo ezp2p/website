@@ -3,7 +3,7 @@ title: "Voice servers (draft)"
 nav_order: 27
 ---
 
-**Status:** design only. Nothing here is built ([ezp2p/lagoon#12](https://github.com/ezp2p/lagoon/issues/12)).
+**Status:** being built ([ezp2p/lagoon#12](https://github.com/ezp2p/lagoon/issues/12)).
 
 A **voice room** is a voice channel as a Pond has it today: people drop in and talk, with cameras, shared screens and
 the channel's text and files beside it. A **voice server** forwards the room's media, so that each member sends their
@@ -84,12 +84,20 @@ Pools gain a voice channel kind and the events that list a voice server. Older P
 must go on showing the channel as a text channel. Ponds gain the list of voice servers and each channel's choice; a Pond
 upgraded without them keeps its built-in voice.
 
-## Suggested, not decided
+## Choosing a server
 
-- **Pool voice through a Lagoon is encrypted from its first version.** The alternative ships sooner, and the Lagoon
-  hears everything until encryption follows.
-- **A room's server is chosen on the channel**, by whoever manages channels, with its location shown. Everyone in a
-  room must be on the same server, so it can't be each member's own choice.
+A voice channel says which server it uses, set by whoever manages channels:
+
+| Choice | The room uses |
+|---|---|
+| Any available (the default) | any of the listed servers |
+| A country (`AU`) | any server whose location is in it |
+| A state (`AU-WA`) | any server with that location |
+| One server | that one |
+
+A conversation can't span servers yet, so everyone in a room is on the same one. A Pond knows who is where and picks
+for everyone. A Pool has nobody to pick: each member orders the servers that match by a hash of the channel and the
+server, asks them in that order who is in the room, and joins the one that has people, or else the first that answers.
 
 ## Order
 
