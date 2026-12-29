@@ -31,5 +31,8 @@ wrote, and keeps working in the same Pools and Ponds as people who haven't updat
 | 2026-12-28 (Puddle, Pools) | `member.sealed`, and `member.keys` with `strict: 1` | Key changes made before this keep accepting the old keys, as they did. |
 | 2026-12-28 (Puddle, own devices) | New account records `profile`, `pond`, `pool`, `left`; new records under `state/mirrored/` | Written from what is already there, the first time two devices talk. Older builds keep the records and ignore them. |
 
+| 2026-12-29 (Puddle and Lagoon, Pools) | Voice channels (`kind: voice`), `channel.voice`, `voice.add`, `voice.remove` | Older builds keep the events, and show a voice channel as a text channel. |
+| 2026-12-29 (Pond, database) | Table `voice_servers`, column `channels.voice_server` | Added when `pondd` starts. Every channel may use any server, and a Pond with none added carries its voice as before. |
+
 This starts with the first build that has a Pool window. Pools made with the test builds before it, which had no window,
 are not covered.

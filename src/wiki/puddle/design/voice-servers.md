@@ -1,9 +1,10 @@
 ---
-title: "Voice servers (draft)"
+title: "Voice servers"
 nav_order: 27
 ---
 
-**Status:** being built ([ezp2p/lagoon#12](https://github.com/ezp2p/lagoon/issues/12)).
+**Status:** built, not yet merged or released ([ezp2p/lagoon#12](https://github.com/ezp2p/lagoon/issues/12)). The wire
+is in [Pools](/wiki/protocol/pools/#voice-rooms) and [Ponds](/wiki/protocol/ponds/#voice-servers).
 
 A **voice room** is a voice channel as a Pond has it today: people drop in and talk, with cameras, shared screens and
 the channel's text and files beside it. A **voice server** forwards the room's media, so that each member sends their
@@ -21,8 +22,8 @@ An upgraded Lagoon or Pond does what it did before until its operator changes it
 
 ## One forwarder, shared
 
-The forwarder in Pond's `src/voice.*` moves to [`ezp2p/protocol`](https://github.com/ezp2p/protocol), and `pondd` and
-`lagoond` both use it.
+The forwarder is in [`ezp2p/protocol`](https://github.com/ezp2p/protocol) (`voice/`), and `pondd` and `lagoond` both use
+it.
 
 - It is a library of its own, beside `libpuddle-proto`. That one needs only OpenSSL, and programs that carry no voice
   (Levee) shouldn't have to build libdatachannel.
@@ -34,37 +35,33 @@ The forwarder in Pond's `src/voice.*` moves to [`ezp2p/protocol`](https://github
 
 ## Pool rooms
 
-Small rooms can still be a mesh of up to 8 ([ezp2p/puddle#65](https://github.com/ezp2p/puddle/issues/65)). A room
-through a server is shown differently ([Calls](/wiki/decisions/calls/)).
-
-- The Lagoon is listed in the Pool as a voice server with an event of its own, not `node.add`: a Lagoon that only
-  carries voice must not be taken for a seed node, also by an older Puddle. Who may add one follows the rule for adding
-  a Lagoon.
+- The Lagoon is listed in the Pool as a voice server with an event of its own (`voice.add`), not `node.add`: a Lagoon
+  that only carries voice must not be taken for a seed node, also by an older Puddle. Who may add one follows the rule
+  for adding a Lagoon.
 - A voice-only Lagoon keeps the Pool's admin log, to know who is a member, and no messages or files.
 - A member's Puddle joins with a request under `/pool/v1/`, signed and sealed like the others. The Lagoon checks
-  membership and the channel's permissions, and lets go of anyone removed or banned.
+  membership, and lets go of anyone removed or banned.
 - Members connect to the server only, so they don't see each other's addresses.
+- A Pool voice channel always uses a voice server. Rooms without one (a mesh of up to 8,
+  [ezp2p/puddle#65](https://github.com/ezp2p/puddle/issues/65)) are not built.
 
 ### Encryption
 
-A Lagoon is blind, so it must not hear a room. Members encrypt their frames with keys derived from the Pool key, which
-the Lagoon never has, in the manner of SFrame ([RFC 9605](https://www.rfc-editor.org/rfc/rfc9605)). The forwarder
-reads the start of each H.264 unit to find key frames, so the video format has to leave that much clear. When the Pool
-key changes (someone is removed), the room moves to the new one.
-
-The Lagoon still sees who is in a room, when, who is sending, how much, and their addresses.
+A Lagoon is blind, so it must not hear a room. Members seal their frames with keys derived from the Pool key, which the
+Lagoon never has ([the format](/wiki/protocol/pools/#voice-rooms)). When the Pool key changes (someone is removed), the
+room moves to the new one. The Lagoon still sees who is in a room, when, how much they send, and their addresses.
 
 ## Pond voice servers
 
 The Puddle still talks only to its Pond. The Pond checks permissions, hands the Puddle's offer to the voice server and
 returns the answer, which names the voice server's address. Moderation stays in the Pond and is passed on.
 
-- A voice-only `pondd` needs no database. It is paired with its Pond by a one-time link, and every request between them
-  is signed.
-- A Pond may have its built-in voice and any number of voice servers. Each voice channel says which one it uses.
-- A Puddle that predates this can't find a voice server at another address. It says in its request that it can, and the
-  Pond tells one that doesn't to update.
-- As today, a Pond (and now its voice server) hears its voice channels. [ezp2p/pond#48](https://github.com/ezp2p/pond/issues/48)
+- A voice-only `pondd` (`voice_only: true`) needs no database. `pondd --voice-link` prints the link to give the Pond
+  (`pondctl voice add`), and every request between them is sealed with the secret in it
+  ([the wire](/wiki/protocol/ponds/#voice-servers)).
+- A Pond may have its built-in voice and any number of voice servers. Each voice channel has its own choice.
+- A Puddle that predates this joins such a room as any other: it needs no update to talk, only to choose servers.
+- A Pond, and its voice servers, hear its voice channels. [ezp2p/pond#48](https://github.com/ezp2p/pond/issues/48)
   would change that.
 
 ## Where a server is
@@ -98,10 +95,3 @@ A voice channel says which server it uses, set by whoever manages channels:
 A conversation can't span servers yet, so everyone in a room is on the same one. A Pond knows who is where and picks
 for everyone. A Pool has nobody to pick: each member orders the servers that match by a hash of the channel and the
 server, asks them in that order who is in the room, and joins the one that has people, or else the first that answers.
-
-## Order
-
-1. Move the forwarder into the shared library, with Pond using it. No change in behaviour.
-2. Specify the Pool routes, the Pond voice server routes, the encryption and the location.
-3. Lagoon's voice role, and Puddle joining Pool rooms.
-4. Voice-only `pondd`.
