@@ -74,6 +74,21 @@ straight to the Pond instead: shorter, but the Pond sees the address.
 **Decided:** two kinds of voice channel, shown differently so people know what they are connecting to:
 
 - **Direct**: peer to peer, a mesh of up to 8, like a group call (ezp2p/puddle#65).
-- **Through a node**: for more than 8. A node relays the voice (ezp2p/puddle#66). Later; not designed yet.
+- **Through a node**: for more than 8. A node relays the voice (ezp2p/puddle#66). Drafted in
+  [Voice servers](/wiki/puddle/design/voice-servers/).
 
 Neither is built.
+
+### Which program carries a room's voice?
+
+**Decided:** no new one. `lagoond` seeds, carries voice, or both; `pondd` hosts a Pond, its voice, or both. *(2026-12-28, ezp2p/lagoon#12)*
+
+**Why:** there are already many programs. Ponds and Pools need the same forwarder, so the proposal is to share it
+through `ezp2p/protocol`. The design is in
+[Voice servers](/wiki/puddle/design/voice-servers/).
+
+### How exact is a server's location?
+
+**Decided:** country and state or region (ISO 3166-2). No cities. *(2026-12-28, ezp2p/lagoon#12)*
+
+**Why:** it is enough to choose a nearby server. ISO 3166 has no city codes.
